@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#7c4dff">
+    <title>AnonimGram - Анонимный мессенджер</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #0a0a12;
+            color: #ffffff;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ========== ЭКРАН ВХОДА ========== */
+        .auth-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0a0a12 0%, #1a1a2e 100%);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .auth-card {
+            background: #1a1a2e;
+            border-radius: 24px;
+            padding: 32px;
+            width: 90%;
+            max-width: 380px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 1px solid #33334d;
+        }
+        
+        .auth-logo { font-size: 64px; margin-bottom: 16px; }
+        .auth-title { font-size: 28px; font-weight: bold; color: #7c4dff; margin-bottom: 8px; }
+        .auth-subtitle { font-size: 14px; color: #aaa; margin-bottom: 32px; }
+        
+        .auth-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #33334d;
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 12px;
+            outline: none;
+            background: #0a0a12;
+            color: white;
+        }
+        
+        .auth-input:focus { border-color: #7c4dff; }
+        
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        
+        .auth-btn-primary { background: #7c4dff; color: white; }
+        .auth-btn-outline { background: transparent; color: #7c4dff; border: 1px solid #7c4dff; }
+        
+        .auth-error { color: #ff4444; font-size: 12px; margin-top: 8px; display: none; }
+        .auth-switch { margin-top: 20px; font-size: 14px; color: #aaa; }
+        .auth-switch a { color: #7c4dff; text-decoration: none; cursor: pointer; }
+
+        /* ========== ОСНОВНОЙ ИНТЕРФЕЙС ========== */
+        .app-container { display: flex; height: 100vh; }
+        
+        .chats-panel {
+            width: 320px;
+            background: #1a1a2e;
+            border-right: 1px solid #33334d;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-bar {
+            background: #0a0a12;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #33334d;
+        }
+
+        .menu-btn, .search-btn {
+            width: 38px;
+            height: 38px;
+            background: #33334d;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .status { font-size: 12px; font-weight: bold; padding: 0 8px; }
+        .status.online { color: #4CAF50; }
+        .status.offline { color: #ff4444; }
+
+        .search-input {
+            flex: 1;
+            height: 38px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 20px;
+            background: #0a0a12;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            border: 1px solid #33334d;
+        }
+
+        .chat-list { flex: 1; overflow-y: auto; }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #33334d;
+            transition: background 0.2s;
+        }
+        .chat-item:hover { background: #2a2a3e; }
+        .chat-item.active { background: #2a2a3e; }
+
+        .chat-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #7c4dff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .chat-info { flex: 1; margin-left: 12px; }
+        .chat-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .chat-name { font-weight: bold; font-size: 15px; }
+        .chat-time { font-size: 11px; color: #888; }
+        .chat-last-message { font-size: 13px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ========== ПРАВАЯ ПАНЕЛЬ ========== */
+        .chat-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a12;
+        }
+        .chat-panel.empty { align-items: center; justify-content: center; }
+
+        .chat-header-bar {
+            background: #1a1a2e;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #33334d;
+        }
+
+        .back-btn {
+            width: 36px;
+            height: 36px;
+            background: #33334d;
+            border: none;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: none;
+            color: white;
+        }
+
+        .chat-title { flex: 1; font-weight: bold; font-size: 16px; }
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            background: #33334d;
+            border: none;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .message { display: flex; margin: 4px 0; }
+        .message.my { justify-content: flex-end; }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 8px 12px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.my .message-bubble {
+            background: #7c4dff;
+            border-bottom-right-radius: 4px;
+        }
+        .message.other .message-bubble {
+            background: #1a1a2e;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-text { font-size: 14px; }
+        .message-time { font-size: 10px; color: #888; margin-top: 4px; text-align: right; }
+
+        .input-area {
+            background: #1a1a2e;
+            padding: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .attach-btn, .emoji-btn {
+            width: 40px;
+            height: 40px;
+            background: #33334d;
+            border: none;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 20px;
+            background: #0a0a12;
+            color: white;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            border: 1px solid #33334d;
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            background: #7c4dff;
+            border: none;
+            border-radius: 50%;
+            font-size: 18px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* ========== МЕНЮ ========== */
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            display: none;
+        }
+
+        .menu-drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: #1a1a2e;
+            z-index: 1001;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+        .menu-drawer.open { transform: translateX(0); }
+
+        .menu-header {
+            background: #7c4dff;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .menu-avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: white;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: #7c4dff;
+        }
+
+        .menu-name { font-size: 18px; font-weight: bold; margin-top: 8px; }
+        .menu-id { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+
+        .menu-items { padding: 12px 0; }
+
+        .menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        .menu-item:hover { background: #2a2a3e; }
+        .menu-item-icon { font-size: 20px; width: 28px; }
+        .menu-divider { height: 1px; background: #33334d; margin: 8px 0; }
+
+        /* ========== ПАНЕЛЬ ЗАПРОСОВ ========== */
+        .requests-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #0a0a12;
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+        }
+
+        .requests-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .request-item {
+            background: #1a1a2e;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #33334d;
+        }
+
+        .request-info { flex: 1; }
+        .request-name { font-weight: bold; font-size: 16px; margin-bottom: 4px; }
+        .request-login { font-size: 12px; color: #888; }
+        .request-buttons { display: flex; gap: 8px; }
+
+        .request-accept, .request-reject {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .request-accept { background: #4CAF50; color: white; }
+        .request-reject { background: #ff4444; color: white; }
+
+        .requests-badge {
+            background: #ff4444;
+            border-radius: 10px;
+            padding: 2px 6px;
+            font-size: 11px;
+            margin-left: 8px;
+            display: none;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            z-index: 3000;
+            animation: fadeOut 2s ease;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .chats-panel {
+                position: fixed;
+                width: 100%;
+                z-index: 10;
+                transform: translateX(0);
+                transition: transform 0.3s;
+            }
+            .chats-panel.hidden { transform: translateX(-100%); }
+            .chat-panel {
+                position: fixed;
+                width: 100%;
+                z-index: 20;
+                transform: translateX(100%);
+                transition: transform 0.3s;
+            }
+            .chat-panel.open { transform: translateX(0); }
+            .back-btn { display: block; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ЭКРАН ВХОДА -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-card">
+            <div class="auth-logo">💬</div>
+            <div class="auth-title">AnonimGram</div>
+            <div class="auth-subtitle">Анонимный мессенджер</div>
+            <div id="loginForm">
+                <input type="text" class="auth-input" id="loginInput" placeholder="Логин">
+                <input type="password" class="auth-input" id="passwordInput" placeholder="Пароль">
+                <div class="auth-error" id="loginError"></div>
+                <button class="auth-btn auth-btn-primary" onclick="doLogin()">Войти</button>
+                <div class="auth-switch">
+                    Нет аккаунта? <a onclick="showRegisterForm()">Создать аккаунт</a>
+                </div>
+            </div>
+            <div id="registerForm" style="display: none;">
+                <input type="text" class="auth-input" id="regLogin" placeholder="Логин (мин. 3 символа)">
+                <input type="password" class="auth-input" id="regPassword" placeholder="Пароль (мин. 6 символов)">
+                <input type="password" class="auth-input" id="regConfirm" placeholder="Повторите пароль">
+                <div class="auth-error" id="regError"></div>
+                <button class="auth-btn auth-btn-primary" onclick="doRegister()">Зарегистрироваться</button>
+                <div class="auth-switch">
+                    Уже есть аккаунт? <a onclick="showLoginForm()">Войти</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+    <div class="app-container" id="appContainer" style="display: none;">
+        <div class="chats-panel" id="chatsPanel">
+            <div class="top-bar">
+                <button class="menu-btn" onclick="openMenu()">☰</button>
+                <span class="status offline" id="statusText">🔴 Offline</span>
+                <input type="text" class="search-input" id="searchInput" placeholder="Поиск пользователей..." onkeypress="if(event.key==='Enter') searchUsers()">
+                <button class="search-btn" onclick="searchUsers()">🔍</button>
+            </div>
+            <div class="chat-list" id="chatList"></div>
+        </div>
+
+        <div class="chat-panel empty" id="chatPanel">
+            <div class="empty-chat" style="text-align: center; color: #888;">
+                <div style="font-size: 48px;">💬</div>
+                <div>Выберите чат, чтобы начать общение</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПАНЕЛЬ ЗАПРОСОВ -->
+    <div class="requests-panel" id="requestsPanel">
+        <div class="top-bar" style="background: #1a1a2e;">
+            <button class="back-btn" onclick="closeRequests()" style="display: flex;">←</button>
+            <span style="flex: 1; text-align: center;">Запросы на добавление</span>
+        </div>
+        <div class="requests-list" id="requestsList"></div>
+    </div>
+
+    <!-- МЕНЮ -->
+    <div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+    <div class="menu-drawer" id="menuDrawer">
+        <div class="menu-header">
+            <div class="menu-avatar" id="menuAvatar">👤</div>
+            <div class="menu-name" id="menuUserName">Гость</div>
+            <div class="menu-id" id="menuUserId">ID: --</div>
+        </div>
+        <div class="menu-items">
+            <div class="menu-item" onclick="menuAction('profile')"><span class="menu-item-icon">👤</span><span>Мой профиль</span></div>
+            <div class="menu-item" onclick="menuAction('privacy')"><span class="menu-item-icon">🔒</span><span>Приватность</span></div>
+            <div class="menu-item" onclick="menuAction('settings')"><span class="menu-item-icon">⚙️</span><span>Настройки</span></div>
+            <div class="menu-divider"></div>
+            <div class="menu-item" onclick="openRequests()">
+                <span class="menu-item-icon">📩</span>
+                <span>Запросы <span id="requestsBadge" class="requests-badge"></span></span>
+            </div>
+            <div class="menu-divider"></div>
+            <div class="menu-item" onclick="menuAction('createGroup')"><span class="menu-item-icon">👥</span><span>Создать группу</span></div>
+            <div class="menu-item" onclick="menuAction('createChannel')"><span class="menu-item-icon">📢</span><span>Создать канал</span></div>
+            <div class="menu-item" onclick="menuAction('findChannel')"><span class="menu-item-icon">🔍</span><span>Найти канал</span></div>
+            <div class="menu-divider"></div>
+            <div class="menu-item" onclick="menuAction('archive')"><span class="menu-item-icon">📦</span><span>Архив</span></div>
+            <div class="menu-item" onclick="menuAction('premium')"><span class="menu-item-icon">⭐</span><span>Premium</span></div>
+            <div class="menu-divider"></div>
+            <div class="menu-item" onclick="menuAction('account')"><span class="menu-item-icon">⚙️</span><span>Аккаунт</span></div>
+            <div class="menu-item" onclick="menuAction('logout')"><span class="menu-item-icon">🚪</span><span>Выйти</span></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ==========
+        let ws = null;
+        let currentUserId = null;
+        let currentUserLogin = null;
+        let currentUserNickname = null;
+        let currentChatId = null;
+        let currentChatName = null;
+        let isConnected = false;
+        let isAuthenticated = false;
+        let chats = [];
+        let messages = {};
+        let pendingRequests = [];
+
+        // ========== ДИАЛОГИ ==========
+        let currentDialog = null;
+        
+        function createDialog(title, contentHtml, buttonsHtml = '') {
+            if (currentDialog) currentDialog.remove();
+            
+            const overlay = document.createElement('div');
+            overlay.className = 'dialog-overlay';
+            overlay.style.position = 'fixed';
+            overlay.style.top = '0';
+            overlay.style.left = '0';
+            overlay.style.right = '0';
+            overlay.style.bottom = '0';
+            overlay.style.background = 'rgba(0,0,0,0.7)';
+            overlay.style.zIndex = '5000';
+            overlay.style.display = 'flex';
+            overlay.style.alignItems = 'center';
+            overlay.style.justifyContent = 'center';
+            
+            const dialog = document.createElement('div');
+            dialog.style.background = '#1a1a2e';
+            dialog.style.borderRadius = '16px';
+            dialog.style.padding = '24px';
+            dialog.style.width = '380px';
+            dialog.style.maxWidth = '90%';
+            dialog.style.border = '1px solid #33334d';
+            
+            const titleEl = document.createElement('h3');
+            titleEl.textContent = title;
+            titleEl.style.marginBottom = '16px';
+            titleEl.style.color = '#7c4dff';
+            titleEl.style.fontSize = '20px';
+            dialog.appendChild(titleEl);
+            
+            const contentEl = document.createElement('div');
+            contentEl.innerHTML = contentHtml;
+            contentEl.style.marginBottom = '20px';
+            dialog.appendChild(contentEl);
+            
+            const buttonsEl = document.createElement('div');
+            buttonsEl.style.display = 'flex';
+            buttonsEl.style.gap = '12px';
+            buttonsEl.style.justifyContent = 'flex-end';
+            buttonsEl.innerHTML = buttonsHtml;
+            dialog.appendChild(buttonsEl);
+            
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            currentDialog = overlay;
+            return { overlay, dialog };
+        }
+        
+        function closeDialog() {
+            if (currentDialog) {
+                currentDialog.remove();
+                currentDialog = null;
+            }
+        }
+
+        // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+        
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // ========== ЗАПРОСЫ НА ДРУЖБУ ==========
+        function openRequests() {
+            document.getElementById('requestsPanel').style.display = 'flex';
+            loadRequests();
+        }
+
+        function closeRequests() {
+            document.getElementById('requestsPanel').style.display = 'none';
+        }
+
+        function loadRequests() {
+            send({ cmd: 'GET_FRIEND_REQUESTS' });
+        }
+
+        function updateRequestsList(requests) {
+            pendingRequests = requests;
+            const list = document.getElementById('requestsList');
+            list.innerHTML = '';
+            
+            if (!requests || requests.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 20px; color: #888;">📭 Нет новых запросов</div>';
+                updateRequestsBadge(0);
+                return;
+            }
+            
+            for (const req of requests) {
+                const div = document.createElement('div');
+                div.className = 'request-item';
+                div.innerHTML = `
+                    <div class="request-info">
+                        <div class="request-name">${escapeHtml(req.from_nickname || req.from_login)}</div>
+                        <div class="request-login">@${escapeHtml(req.from_login)}</div>
+                        <div style="font-size: 11px; color: #666; margin-top: 4px;">хочет добавить вас в друзья</div>
+                    </div>
+                    <div class="request-buttons">
+                        <button class="request-accept" onclick="acceptFriendRequest(${req.from_id})">✅ Принять</button>
+                        <button class="request-reject" onclick="rejectFriendRequest(${req.from_id})">❌ Отклонить</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            }
+            updateRequestsBadge(requests.length);
+        }
+
+        function updateRequestsBadge(count) {
+            const badge = document.getElementById('requestsBadge');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'inline';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+
+        function acceptFriendRequest(fromUserId) {
+            send({ cmd: 'ACCEPT_FRIEND_REQUEST', from_user_id: fromUserId });
+            showToast('✅ Запрос принят!');
+        }
+
+        function rejectFriendRequest(fromUserId) {
+            send({ cmd: 'REJECT_FRIEND_REQUEST', from_user_id: fromUserId });
+            showToast('❌ Запрос отклонён');
+        }
+
+        function sendFriendRequest(targetUserId, targetNickname) {
+            send({ cmd: 'SEND_FRIEND_REQUEST', target_user_id: targetUserId });
+            showToast(`📨 Запрос отправлен пользователю ${targetNickname}`);
+        }
+
+        // ========== АВТОРИЗАЦИЯ ==========
+        function showLoginForm() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+        }
+        
+        function showRegisterForm() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+        }
+        
+        function doLogin() {
+            const login = document.getElementById('loginInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            if (!login || !password) {
+                document.getElementById('loginError').textContent = 'Заполните все поля';
+                document.getElementById('loginError').style.display = 'block';
+                return;
+            }
+            currentUserLogin = login;
+            localStorage.setItem('anonimgram_login', login);
+            localStorage.setItem('anonimgram_password', password);
+            send({ cmd: 'LOGIN', login: login, password: password });
+        }
+        
+        function doRegister() {
+            const login = document.getElementById('regLogin').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            if (!login || !password || !confirm) {
+                document.getElementById('regError').textContent = 'Заполните все поля';
+                document.getElementById('regError').style.display = 'block';
+                return;
+            }
+            if (login.length < 3) {
+                document.getElementById('regError').textContent = 'Логин минимум 3 символа';
+                document.getElementById('regError').style.display = 'block';
+                return;
+            }
+            if (password.length < 6) {
+                document.getElementById('regError').textContent = 'Пароль минимум 6 символов';
+                document.getElementById('regError').style.display = 'block';
+                return;
+            }
+            if (password !== confirm) {
+                document.getElementById('regError').textContent = 'Пароли не совпадают';
+                document.getElementById('regError').style.display = 'block';
+                return;
+            }
+            currentUserLogin = login;
+            localStorage.setItem('anonimgram_login', login);
+            localStorage.setItem('anonimgram_password', password);
+            send({ cmd: 'REGISTER', login: login, password: password });
+        }
+
+        // ========== WEB SOCKET ==========
+        function connect() {
+            statusText.textContent = '🔄 Connecting...';
+            ws = new WebSocket('wss://server-web-crow.onrender.com/ws');
+            
+            ws.onopen = () => {
+                isConnected = true;
+                statusText.textContent = '🟢 Online';
+                statusText.className = 'status online';
+                const savedLogin = localStorage.getItem('anonimgram_login');
+                const savedPassword = localStorage.getItem('anonimgram_password');
+                if (savedLogin && savedPassword && !isAuthenticated) {
+                    send({ cmd: 'LOGIN', login: savedLogin, password: savedPassword });
+                }
+            };
+            
+            ws.onmessage = (e) => { handleMessage(JSON.parse(e.data)); };
+            
+            ws.onclose = () => {
+                isConnected = false;
+                statusText.textContent = '🔴 Offline';
+                statusText.className = 'status offline';
+                setTimeout(connect, 5000);
+            };
+        }
+        
+        function send(data) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(data));
+            }
+        }
+
+        // ========== ОБРАБОТКА СООБЩЕНИЙ ==========
+        function handleMessage(data) {
+            console.log('📩', data);
+            
+            if (data.status === 'REGISTERED') {
+                currentUserId = data.user_id;
+                showToast('✅ Регистрация успешна! ID: ' + currentUserId);
+                send({ cmd: 'LOGIN', login: currentUserLogin, password: localStorage.getItem('anonimgram_password') });
+            }
+            
+            if (data.status === 'LOGGED_IN') {
+                currentUserId = data.user_id;
+                if (data.user_info) currentUserNickname = data.user_info.nickname;
+                isAuthenticated = true;
+                document.getElementById('menuUserName').textContent = currentUserNickname || currentUserLogin;
+                document.getElementById('menuUserId').textContent = 'ID: ' + currentUserId;
+                document.getElementById('menuAvatar').innerHTML = (currentUserNickname || currentUserLogin || 'U').charAt(0).toUpperCase();
+                authScreen.style.display = 'none';
+                appContainer.style.display = 'flex';
+                showToast('✅ Вход выполнен!');
+                send({ cmd: 'GET_CHATS' });
+            }
+            
+            if (data.status === 'GROUP_CREATED') {
+                showToast('👥 Группа создана! ID: ' + data.chat_id);
+                send({ cmd: 'GET_CHATS' });
+            }
+            
+            if (data.status === 'CHANNEL_CREATED') {
+                showToast('📢 Канал создан! ID: ' + data.chat_id);
+                send({ cmd: 'GET_CHATS' });
+            }
+            
+            if (data.status === 'JOINED_GROUP' || data.status === 'JOINED_CHANNEL') {
+                showToast('✅ Вы присоединились!');
+                send({ cmd: 'GET_CHATS' });
+            }
+            
+            if (data.status === 'LEFT_CHANNEL') {
+                showToast('Вы отписались от канала');
+                send({ cmd: 'GET_CHATS' });
+            }
+            
+            if (data.status === 'FRIEND_REQUEST_SENT') {
+                showToast(`✅ Запрос отправлен!`);
+            }
+            
+            if (data.status === 'FRIEND_REQUEST_ACCEPTED') {
+                showToast(`✅ ${data.from_nickname || 'Пользователь'} принял(а) ваш запрос!`);
+                send({ cmd: 'GET_CHATS' });
+            }
+            
+            if (data.status === 'FRIEND_REQUEST_REJECTED') {
+                showToast(`❌ Запрос отклонён`);
+            }
+            
+            if (data.status === 'PREMIUM_ACTIVATED') {
+                showToast(`⭐ Premium ${data.plan} активирован!`);
+            }
+            
+            if (data.status === 'PRIVACY_UPDATED') {
+                showToast(`🔒 Настройки приватности обновлены`);
+            }
+            
+            if (data.status === 'ACCOUNT_DELETED') {
+                showToast(`⚠️ Аккаунт удалён`);
+                logout();
+            }
+            
+            if (data.cmd === 'CHATS_LIST') {
+                updateChatsList(data.chats);
+            }
+            
+            if (data.cmd === 'MESSAGES') {
+                updateMessagesList(data.messages);
+            }
+            
+            if (data.cmd === 'NEW_MESSAGE') {
+                const msg = data.message;
+                if (currentChatId === msg.chat_id) addMessageToDOM(msg);
+                updateLastMessage(msg.chat_id, msg.text, msg.time);
+            }
+            
+            if (data.cmd === 'SEARCH_RESULTS') {
+                showSearchResults(data.users);
+            }
+            
+            if (data.cmd === 'CHAT_INFO') {
+                showChatInfoDialog(data.chat_info);
+            }
+            
+            if (data.cmd === 'FRIEND_REQUESTS_LIST') {
+                updateRequestsList(data.requests);
+            }
+            
+            if (data.cmd === 'NEW_FRIEND_REQUEST') {
+                showToast(`📩 Новый запрос от ${data.from_nickname || data.from_login}`);
+                if (document.getElementById('requestsPanel').style.display === 'flex') {
+                    loadRequests();
+                }
+                loadRequests();
+            }
+            
+            if (data.cmd === 'INVITE_LINK') {
+                showToast(`🔗 Код приглашения: ${data.invite_code}`);
+            }
+            
+            if (data.error) {
+                showToast('❌ ' + data.error);
+            }
+        }
+
+        // ========== ЧАТЫ ==========
+        function updateChatsList(chatsData) {
+            chats = chatsData;
+            const chatList = document.getElementById('chatList');
+            chatList.innerHTML = '';
+            
+            for (const chat of chatsData) {
+                let name = chat.name;
+                if (chat.type === 'channel') name = '📢 ' + name;
+                if (chat.type === 'group') name = '👥 ' + name;
+                
+                const div = document.createElement('div');
+                div.className = 'chat-item';
+                div.onclick = () => openChat(chat.id, name, chat.type);
+                div.innerHTML = `
+                    <div class="chat-avatar">${(chat.name.charAt(0) || '?').toUpperCase()}</div>
+                    <div class="chat-info">
+                        <div class="chat-header">
+                            <span class="chat-name">${escapeHtml(name)}</span>
+                            <span class="chat-time">${chat.time || ''}</span>
+                        </div>
+                        <div class="chat-last-message">${escapeHtml(chat.last_message || 'Нет сообщений')}</div>
+                    </div>
+                `;
+                chatList.appendChild(div);
+            }
+        }
+        
+        function openChat(chatId, chatName, chatType) {
+            currentChatId = chatId;
+            currentChatName = chatName.replace(/[📢👥]/g, '').trim();
+            
+            if (window.innerWidth <= 768) {
+                document.getElementById('chatsPanel').classList.add('hidden');
+                document.getElementById('chatPanel').classList.add('open');
+            }
+            
+            const chatPanel = document.getElementById('chatPanel');
+            chatPanel.innerHTML = `
+                <div class="chat-header-bar">
+                    <button class="back-btn" onclick="closeChat()">←</button>
+                    <div class="chat-title">${escapeHtml(currentChatName)}</div>
+                    <button class="action-btn" onclick="showChatInfo()">ℹ️</button>
+                </div>
+                <div class="messages-area" id="messagesArea"></div>
+                <div class="input-area">
+                    <button class="attach-btn" onclick="attachFile()">📎</button>
+                    <button class="emoji-btn" onclick="showEmojiPicker()">😊</button>
+                    <textarea class="message-input" id="messageInput" placeholder="Сообщение..." rows="1"></textarea>
+                    <button class="send-btn" onclick="sendMessage()">📤</button>
+                </div>
+            `;
+            chatPanel.classList.remove('empty');
+            
+            const input = document.getElementById('messageInput');
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            send({ cmd: 'GET_MESSAGES', chat_id: chatId });
+        }
+        
+        function closeChat() {
+            currentChatId = null;
+            if (window.innerWidth <= 768) {
+                document.getElementById('chatsPanel').classList.remove('hidden');
+                document.getElementById('chatPanel').classList.remove('open');
+            }
+            document.getElementById('chatPanel').innerHTML = `
+                <div class="empty-chat" style="text-align: center; color: #888;">
+                    <div style="font-size: 48px;">💬</div>
+                    <div>Выберите чат, чтобы начать общение</div>
+                </div>
+            `;
+        }
+        
+        function updateMessagesList(messagesData) {
+            const messagesArea = document.getElementById('messagesArea');
+            if (!messagesArea) return;
+            messagesArea.innerHTML = '';
+            for (const msg of messagesData) {
+                addMessageToDOM(msg);
+            }
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+        
+        function addMessageToDOM(msg) {
+            const messagesArea = document.getElementById('messagesArea');
+            if (!messagesArea) return;
+            const isMy = msg.sender_id === currentUserId;
+            const div = document.createElement('div');
+            div.className = `message ${isMy ? 'my' : 'other'}`;
+            div.innerHTML = `
+                <div class="message-bubble">
+                    <div class="message-text">${escapeHtml(msg.text)}</div>
+                    <div class="message-time">${msg.time || getCurrentTime()}</div>
+                </div>
+            `;
+            messagesArea.appendChild(div);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+        
+        function updateLastMessage(chatId, text, time) {
+            // Обновляем в списке чатов
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input?.value.trim();
+            if (!text || !currentChatId) return;
+            send({ cmd: 'SEND_MESSAGE', chat_id: currentChatId, text: text });
+            addMessageToDOM({ text: text, time: getCurrentTime(), sender_id: currentUserId });
+            input.value = '';
+        }
+        
+        function attachFile() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    showToast('📎 Файл "' + file.name + '" выбран');
+                    const text = '📎 ' + file.name;
+                    const messageInput = document.getElementById('messageInput');
+                    if (messageInput) messageInput.value = text;
+                }
+            };
+            input.click();
+        }
+
+        // ========== ПОИСК ==========
+        function searchUsers() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) { showToast('Введите запрос'); return; }
+            send({ cmd: 'SEARCH_USERS', query: query });
+        }
+        
+        function showSearchResults(users) {
+            if (!users.length) { showToast('Пользователи не найдены'); return; }
+            
+            let html = '<div style="max-height: 300px; overflow-y: auto;">';
+            for (const user of users) {
+                html += `
+                    <div style="padding: 12px; border-bottom: 1px solid #33334d; cursor: pointer;" onclick="window.sendFriendRequest(${user.id}, '${escapeHtml(user.nickname)}'); closeDialog();">
+                        <strong>${escapeHtml(user.nickname)}</strong> (@${escapeHtml(user.login)})
+                    </div>
+                `;
+            }
+            html += '</div>';
+            
+            createDialog('Результаты поиска', html, '<button class="dialog-btn" onclick="closeDialog()">Закрыть</button>');
+        }
+
+        // ========== ДЕЙСТВИЯ МЕНЮ (с красивыми диалогами) ==========
+        function showCreateChatDialog(type) {
+            const typeText = type === 'group' ? 'группы' : 'канала';
+            const html = `
+                <input type="text" id="chatName" placeholder="Название" style="width:100%; padding:10px; border-radius:8px; background:#0a0a12; border:1px solid #33334d; color:white; margin-bottom:12px;">
+                <textarea id="chatDesc" placeholder="Описание (необязательно)" style="width:100%; padding:10px; border-radius:8px; background:#0a0a12; border:1px solid #33334d; color:white; resize:vertical; min-height:60px;"></textarea>
+            `;
+            const buttons = `
+                <button class="dialog-btn" style="background:#7c4dff; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="createChat('${type}')">Создать</button>
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Отмена</button>
+            `;
+            createDialog(`Создать ${typeText}`, html, buttons);
+        }
+        
+        function createChat(type) {
+            const name = document.getElementById('chatName')?.value.trim();
+            const description = document.getElementById('chatDesc')?.value.trim();
+            if (!name) {
+                showToast('Введите название');
+                return;
+            }
+            if (type === 'group') {
+                send({ cmd: 'CREATE_GROUP', name: name, description: description || '' });
+            } else {
+                send({ cmd: 'CREATE_CHANNEL', name: name, description: description || '', is_public: true });
+            }
+            closeDialog();
+        }
+        
+        function showFindChannelDialog() {
+            const html = `<input type="text" id="channelId" placeholder="ID канала" style="width:100%; padding:10px; border-radius:8px; background:#0a0a12; border:1px solid #33334d; color:white;">`;
+            const buttons = `
+                <button class="dialog-btn" style="background:#7c4dff; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="findChannel()">Найти</button>
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Отмена</button>
+            `;
+            createDialog('Найти канал', html, buttons);
+        }
+        
+        function findChannel() {
+            const channelId = document.getElementById('channelId')?.value.trim();
+            if (channelId) {
+                send({ cmd: 'GET_CHAT_INFO', chat_id: channelId });
+                closeDialog();
+            }
+        }
+        
+        function showChatInfoDialog(chatInfo) {
+            const type = chatInfo.type === 'channel' ? 'Канал' : 'Группа';
+            const icon = chatInfo.type === 'channel' ? '📢' : '👥';
+            const isMember = chatInfo.is_member;
+            
+            let html = `
+                <div><strong>📁 Тип:</strong> ${type}</div>
+                <div><strong>🆔 ID:</strong> ${escapeHtml(chatInfo.id)}</div>
+                <div><strong>📝 Описание:</strong> ${escapeHtml(chatInfo.description || 'Нет описания')}</div>
+                <div><strong>👥 Участников:</strong> ${chatInfo.members_count}</div>
+                ${isMember ? `<div><strong>⭐ Ваш статус:</strong> ${chatInfo.user_role}</div>` : ''}
+            `;
+            
+            let buttons = `
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>
+            `;
+            
+            if (!isMember && type === 'Канал') {
+                buttons = `
+                    <button class="dialog-btn" style="background:#4CAF50; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="joinChannel('${chatInfo.id}')">📢 Подписаться</button>
+                    <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>
+                `;
+            } else if (isMember) {
+                buttons = `
+                    <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="copyToClipboard('${chatInfo.id}')">📋 Копировать ID</button>
+                    <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>
+                `;
+            }
+            
+            createDialog(`${icon} ${chatInfo.name}`, html, buttons);
+        }
+        
+        function joinChannel(channelId) {
+            send({ cmd: 'JOIN_CHANNEL', channel_id: channelId });
+            closeDialog();
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text);
+            showToast('📋 Скопировано');
+        }
+        
+        function showProfileDialog() {
+            const html = `
+                <div style="text-align:center; margin-bottom:16px;">
+                    <div style="width:70px; height:70px; background:#7c4dff; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:32px; color:white;">
+                        ${(currentUserNickname || currentUserLogin || 'U').charAt(0).toUpperCase()}
+                    </div>
+                    <div><strong>${escapeHtml(currentUserNickname || currentUserLogin)}</strong></div>
+                    <div style="color:#888; font-size:12px;">ID: ${currentUserId || '--'}</div>
+                </div>
+                <button class="dialog-btn" style="width:100%; background:#7c4dff; color:white; padding:10px; border:none; border-radius:8px; cursor:pointer;" onclick="editProfile()">✏️ Редактировать профиль</button>
+            `;
+            const buttons = `<button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>`;
+            createDialog('Мой профиль', html, buttons);
+        }
+        
+        function editProfile() {
+            closeDialog();
+            const html = `<input type="text" id="newNickname" placeholder="Новый никнейм" value="${escapeHtml(currentUserNickname || '')}" style="width:100%; padding:10px; border-radius:8px; background:#0a0a12; border:1px solid #33334d; color:white;">`;
+            const buttons = `
+                <button class="dialog-btn" style="background:#7c4dff; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="saveProfile()">Сохранить</button>
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Отмена</button>
+            `;
+            createDialog('Редактирование профиля', html, buttons);
+        }
+        
+        function saveProfile() {
+            const newNickname = document.getElementById('newNickname')?.value.trim();
+            if (newNickname) {
+                currentUserNickname = newNickname;
+                localStorage.setItem('anonimgram_nickname', newNickname);
+                document.getElementById('menuUserName').textContent = newNickname;
+                document.getElementById('menuAvatar').innerHTML = newNickname.charAt(0).toUpperCase();
+                send({ cmd: 'UPDATE_PROFILE', nickname: newNickname, hide_last_seen: false, hide_online: false });
+                showToast('✅ Профиль обновлен');
+            }
+            closeDialog();
+        }
+        
+        function showPrivacyDialog() {
+            const settings = JSON.parse(localStorage.getItem('anonimgram_settings') || '{"hideOnline":false,"hideLastSeen":false}');
+            const html = `
+                <div style="margin-bottom:12px;">
+                    <label style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="hideOnlineCheck" ${settings.hideOnline ? 'checked' : ''}> 
+                        <span>🔒 Скрыть онлайн-статус</span>
+                    </label>
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="hideLastSeenCheck" ${settings.hideLastSeen ? 'checked' : ''}> 
+                        <span>🕐 Скрыть время последнего визита</span>
+                    </label>
+                </div>
+            `;
+            const buttons = `
+                <button class="dialog-btn" style="background:#7c4dff; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="savePrivacy()">💾 Сохранить</button>
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Отмена</button>
+            `;
+            createDialog('Приватность', html, buttons);
+        }
+        
+        function savePrivacy() {
+            const hideOnline = document.getElementById('hideOnlineCheck')?.checked || false;
+            const hideLastSeen = document.getElementById('hideLastSeenCheck')?.checked || false;
+            localStorage.setItem('anonimgram_settings', JSON.stringify({ hideOnline, hideLastSeen }));
+            send({ cmd: 'UPDATE_PRIVACY', hide_online: hideOnline, hide_last_seen: hideLastSeen });
+            closeDialog();
+        }
+        
+        function showSettingsDialog() {
+            const html = `
+                <div style="margin-bottom:12px;">
+                    <label style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="notificationsCheck" checked> 
+                        <span>🔔 Включить уведомления</span>
+                    </label>
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="animationsCheck" checked> 
+                        <span>✨ Включить анимации</span>
+                    </label>
+                </div>
+            `;
+            const buttons = `
+                <button class="dialog-btn" style="background:#7c4dff; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog(); showToast('✅ Настройки сохранены')">💾 Сохранить</button>
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Отмена</button>
+            `;
+            createDialog('Настройки', html, buttons);
+        }
+        
+        function showPremiumDialog() {
+            const hasUsedTrial = localStorage.getItem('anonimgram_premium_trial') === 'true';
+            let html = `
+                <div style="text-align:center; margin-bottom:16px;">
+                    <div style="font-size:48px;">⭐</div>
+                    <div style="font-size:20px; font-weight:bold;">Premium</div>
+                    <div style="color:#888;">Получите эксклюзивные возможности!</div>
+                </div>
+            `;
+            
+            if (hasUsedTrial) {
+                html += `<div style="text-align:center; color:#ffaa00;">✅ Вы уже использовали бесплатный день!</div>`;
+                html += `<div style="text-align:center; color:#888; margin-top:8px;">Другие тарифы будут доступны позже.</div>`;
+            } else {
+                html += `<button class="dialog-btn" style="width:100%; background:#4CAF50; color:white; padding:10px; border:none; border-radius:8px; margin-bottom:8px; cursor:pointer;" onclick="activatePremium()">🎁 1 день (бесплатно)</button>`;
+                html += `<button class="dialog-btn" style="width:100%; background:#33334d; color:white; padding:10px; border:none; border-radius:8px;" disabled>1 неделя - 149₽</button>`;
+            }
+            
+            const buttons = `<button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>`;
+            createDialog('AnonimGram Premium', html, buttons);
+        }
+        
+        function activatePremium() {
+            send({ cmd: 'ACTIVATE_PREMIUM', plan: '1day' });
+            localStorage.setItem('anonimgram_premium_trial', 'true');
+            closeDialog();
+        }
+        
+        function showAccountDialog() {
+            const html = `
+                <div><strong>🆔 ID:</strong> ${currentUserId || '--'}</div>
+                <div><strong>🔑 Логин:</strong> ${escapeHtml(currentUserLogin || '--')}</div>
+                <div><strong>📝 Никнейм:</strong> ${escapeHtml(currentUserNickname || '--')}</div>
+                <div style="margin-top:16px;">
+                    <button class="dialog-btn" style="width:100%; background:#ff4444; color:white; padding:10px; border:none; border-radius:8px; cursor:pointer;" onclick="showDeleteAccountConfirm()">⚠️ Удалить аккаунт</button>
+                </div>
+            `;
+            const buttons = `<button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>`;
+            createDialog('Аккаунт', html, buttons);
+        }
+        
+        function showDeleteAccountConfirm() {
+            closeDialog();
+            const html = `
+                <div style="text-align:center; margin-bottom:16px;">
+                    <div style="font-size:48px;">⚠️</div>
+                    <div>Это действие <strong>НЕОБРАТИМО</strong>. Все ваши данные будут удалены.</div>
+                    <div style="margin-top:16px;">Вы уверены?</div>
+                </div>
+            `;
+            const buttons = `
+                <button class="dialog-btn" style="background:#ff4444; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="deleteAccount()">🗑️ Удалить навсегда</button>
+                <button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Отмена</button>
+            `;
+            createDialog('Удалить аккаунт?', html, buttons);
+        }
+        
+        function deleteAccount() {
+            send({ cmd: 'DELETE_ACCOUNT', confirm: true });
+            closeDialog();
+            setTimeout(logout, 1000);
+        }
+        
+        function showArchiveDialog() {
+            const html = `<div style="text-align:center; padding:20px;">📦 Архив</div><div style="text-align:center; color:#888;">Функция в разработке.<br>Скоро здесь будут архивные чаты.</div>`;
+            const buttons = `<button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>`;
+            createDialog('Архив', html, buttons);
+        }
+
+        // ========== ДЕЙСТВИЯ МЕНЮ ==========
+        function openMenu() {
+            document.getElementById('menuOverlay').style.display = 'block';
+            document.getElementById('menuDrawer').classList.add('open');
+        }
+        
+        function closeMenu() {
+            document.getElementById('menuOverlay').style.display = 'none';
+            document.getElementById('menuDrawer').classList.remove('open');
+        }
+        
+        function menuAction(action) {
+            closeMenu();
+            switch(action) {
+                case 'profile': showProfileDialog(); break;
+                case 'privacy': showPrivacyDialog(); break;
+                case 'settings': showSettingsDialog(); break;
+                case 'createGroup': showCreateChatDialog('group'); break;
+                case 'createChannel': showCreateChatDialog('channel'); break;
+                case 'findChannel': showFindChannelDialog(); break;
+                case 'archive': showArchiveDialog(); break;
+                case 'premium': showPremiumDialog(); break;
+                case 'account': showAccountDialog(); break;
+                case 'logout': logout(); break;
+            }
+        }
+        
+        function showChatInfo() {
+            send({ cmd: 'GET_CHAT_INFO', chat_id: currentChatId });
+        }
+        
+        function showEmojiPicker() {
+            const emojis = ['😀','😁','😂','😃','😄','😅','😆','😉','😊','😋','😎','😍','😘','🥰','😗','😙','😚','🙂','🤗','🤔','🤨','😐','😑','😶','🙄','😏','😣','😥','😮'];
+            let html = '<div style="display:flex; flex-wrap:wrap; gap:8px; max-height:300px; overflow-y:auto;">';
+            for (const emoji of emojis) {
+                html += `<button style="font-size:28px; width:52px; height:52px; background:#33334d; border:none; border-radius:8px; cursor:pointer;" onclick="insertEmoji('${emoji}')">${emoji}</button>`;
+            }
+            html += '</div>';
+            const buttons = `<button class="dialog-btn" style="background:#33334d; color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;" onclick="closeDialog()">Закрыть</button>`;
+            createDialog('Эмодзи', html, buttons);
+        }
+        
+        function insertEmoji(emoji) {
+            const input = document.getElementById('messageInput');
+            if (input) input.value += emoji;
+            closeDialog();
+        }
+        
+        function logout() {
+            localStorage.clear();
+            if (ws) ws.close();
+            currentUserId = null;
+            currentUserLogin = null;
+            currentUserNickname = null;
+            isAuthenticated = false;
+            appContainer.style.display = 'none';
+            authScreen.style.display = 'flex';
+            showLoginForm();
+            showToast('👋 Вы вышли из аккаунта');
+        }
+
+        // ========== ЗАПУСК ==========
+        connect();
+        
+        // Экспорт функций
+        window.showLoginForm = showLoginForm;
+        window.showRegisterForm = showRegisterForm;
+        window.doLogin = doLogin;
+        window.doRegister = doRegister;
+        window.openMenu = openMenu;
+        window.closeMenu = closeMenu;
+        window.menuAction = menuAction;
+        window.searchUsers = searchUsers;
+        window.closeChat = closeChat;
+        window.sendMessage = sendMessage;
+        window.attachFile = attachFile;
+        window.showEmojiPicker = showEmojiPicker;
+        window.showChatInfo = showChatInfo;
+        window.openRequests = openRequests;
+        window.closeRequests = closeRequests;
+        window.acceptFriendRequest = acceptFriendRequest;
+        window.rejectFriendRequest = rejectFriendRequest;
+        window.loadRequests = loadRequests;
+        window.sendFriendRequest = sendFriendRequest;
+        window.createChat = createChat;
+        window.findChannel = findChannel;
+        window.joinChannel = joinChannel;
+        window.copyToClipboard = copyToClipboard;
+        window.editProfile = editProfile;
+        window.saveProfile = saveProfile;
+        window.savePrivacy = savePrivacy;
+        window.activatePremium = activatePremium;
+        window.deleteAccount = deleteAccount;
+        window.insertEmoji = insertEmoji;
+        window.closeDialog = closeDialog;
+    </script>
+</body>
+</html>
